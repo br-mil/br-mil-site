@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BR MIL | Minecraft</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:'Press Start 2P',monospace;background:repeating-linear-gradient(45deg,#2b0000,#2b0000 10px,#3b0000 10px,#3b0000 20px);color:#fff}
+header{background:#a00000;padding:24px;text-align:center;font-size:20px;box-shadow:0 6px #600}
+nav{display:flex;justify-content:center;gap:14px;background:#600;padding:16px;flex-wrap:wrap}
+nav button{font-family:'Press Start 2P';padding:14px 20px;background:#c00000;border:4px solid #ff6666;color:#fff;cursor:pointer;box-shadow:0 4px #700}
+section{display:none;padding:30px;max-width:1200px;margin:auto}
+section.show{display:block}
+.box{background:#4b0000;border:4px solid #ff6666;padding:26px;margin-bottom:25px;font-size:14px;box-shadow:0 6px #220}
+.hypixel{border-left:10px solid gold}
+.avatar{width:80px;height:80px;border:4px solid gold;margin-bottom:10px}
+@media(min-width:1024px){.box{font-size:16px}}
+</style>
+</head>
+<body>
+<header>BR MIL - SERVIDOR MINECRAFT</header>
+<nav>
+<button data-page="menu">Menu</button>
+<button data-page="booster">Booster</button>
+<button data-page="loja">Lojinha</button>
+<button data-page="recentes">Compras</button>
+<button data-page="login" id="nickBtn">Login</button>
+</nav>
+
+<section id="menu" class="show">
+<div class="box hypixel">
+<img id="avatar" class="avatar" src="" alt="Avatar">
+<p>Nick: <span id="pNick">---</span></p>
+<p>Nível: <span id="nivel">0</span></p>
+<p>VIP: <span id="vip">Nenhum</span></p>
+<p id="vipTempoBox" style="display:none">VIP termina em: <span id="vipTempo">---</span></p>
+<p id="vipCountdownBox" style="display:none">⏳ Tempo restante: <span id="vipCountdown">---</span></p>
+</div>
+</section>
+
+<section id="booster">
+<div class="box">
+<h3>🇧🇷 BR MIL BOOSTER 🇧🇷</h3>
+<p>Recompensas exclusivas enquanto o boost estiver ativo</p>
+</div>
+</section>
+
+<section id="loja">
+<div class="box hypixel">
+<h3>VIP PLUS — R$4,99</h3>
+<button onclick="buy('VIP PLUS')">Comprar</button>
+</div>
+<div class="box hypixel">
+<h3>VIP FURIOSY — R$6,49</h3>
+<button onclick="buy('VIP FURIOSY')">Comprar</button>
+</div>
+<p>Depois do pagamento abra um ticket no nosso servidor!</p>
+</section>
+
+<section id="recentes">
+<div class="box"><ul id="listaCompras"></ul></div>
+</section>
+
+<section id="login">
+<div class="box hypixel">
+<h3>LOGIN / CADASTRO</h3><br>
+<input id="nick" placeholder="Nick (ÚNICO)" autocomplete="off"><br><br>
+<input id="senha" type="password" placeholder="Senha"><br><br>
+<button onclick="login()">Entrar</button>
+<button onclick="register()" style="margin-left:10px">Cadastrar</button>
+</div>
+</section>
+
+<script>
+// ===== SEGURANÇA BÁSICA =====
+function hashSenha(s){return btoa(unescape(encodeURIComponent(s)))}
+
+let user = localStorage.getItem('user');
+
+function show(id){
+ document.querySelectorAll('section').forEach(s=>s.classList.remove('show'));
+ document.getElementById(id).classList.add('show');
+}
+
+// Navegação
+ document.querySelectorAll('nav button').forEach(btn=>{
+  btn.onclick=()=>show(btn.dataset.page);
+ });
+
+// ===== LOGIN (SÓ SE EXISTIR CONTA) =====
+function login(){
+ const n=nick.value.trim();
+ const s=senha.value;
+ if(!n||!s) return alert('Preencha tudo');
+ const saved = localStorage.getItem('user_'+n);
+ if(!saved) return alert('Conta não existe. Cadastre-se primeiro.');
+ if(saved!==hashSenha(s)) return alert('Senha incorreta');
+ localStorage.setItem('user',n);
+ user=n; update(); show('menu');
+}
+
+// ===== CADASTRO (NICK 100% ÚNICO) =====
+function register(){
+ const n=nick.value.trim();
+ const s=senha.value;
+ if(!n||!s) return alert('Preencha tudo');
+ if(localStorage.getItem('user_'+n)) return alert('Esse nick já está em uso');
+ localStorage.setItem('user_'+n,hashSenha(s));
+ localStorage.setItem('level_'+n,'0');
+ alert('Conta criada com sucesso! Agora faça login.');
+}
+
+// ===== LOJA =====
+function buy(v){
+ if(!user) return alert('Faça login');
+ localStorage.setItem('vip_'+user,v);
+ const exp=Date.now()+30*24*60*60*1000;
+ localStorage.setItem('vipExp_'+user,exp);
+ let lv=parseInt(localStorage.getItem('level_'+user)||0)+2;
+ localStorage.setItem('level_'+user,lv);
+ let h=JSON.parse(localStorage.getItem('compras')||'[]');
+ h.unshift(${user} comprou ${v});
+ localStorage.setItem('compras',JSON.stringify(h.slice(0,10)));
+ update(); renderCompras();
+}
+
+function update(){
+ if(!user) return;
+ pNick.innerText=user;
+ nivel.innerText=localStorage.getItem('level_'+user)||0;
+ const v=localStorage.getItem('vip_'+user);
+ const exp=localStorage.getItem('vipExp_'+user);
+ if(v&&exp>Date.now()){
+  vip.innerText=v;
+  vipTempo.innerText=new Date(Number(exp)).toLocaleDateString();
+  vipTempoBox.style.display='block';
+  vipCountdownBox.style.display='block';
+ }else{
+  vip.innerText='Nenhum';
+  vipTempoBox.style.display='none';
+  vipCountdownBox.style.display='none';
+ }
+ avatar.src=https://mc-heads.net/avatar/${user};
+ nickBtn.innerText=user;
+}
+
+function renderCompras(){
+ listaCompras.innerHTML='';
+ (JSON.parse(localStorage.getItem('compras')||'[]')).forEach(c=>{
+  const li=document.createElement('li');li.textContent=c;listaCompras.appendChild(li);
+ });
+}
+
+setInterval(()=>{
+ if(!user) return;
+ const exp=localStorage.getItem('vipExp_'+user);
+ if(!exp||exp<=Date.now()) return vipCountdown.innerText='';
+ const t=exp-Date.now();
+ vipCountdown.innerText=${Math.floor(t/86400000)}d ${Math.floor(t%86400000/3600000)}h ${Math.floor(t%3600000/60000)}m;
+},1000);
+
+if(user){update(); renderCompras(); show('menu');}
+</script>
+</body>
+</html>
